@@ -14,30 +14,17 @@ public class Main {
 
     public static void main(String[] args) {
 
-        projects.add(new Project(
-            101, "Walmart Refrigeration Remodel",
-            "Mission, TX", "In Progress"));
+        if (!DataStorage.loadData()) {
 
-        Employee employee = new Employee(
-            201, "John Smith", "HVAC Technician");
+            if (new java.io.File("hvac_data.dat").exists()) {
+                System.out.println("Unable to load saved data.");
+                System.out.println("Existing data will not be overwritten.");
+                input.close();
+                return;
+            }
 
-        employee.assignProject("Walmart Refrigeration Remodel");
-        employees.add(employee);
-
-        WorkOrder order = new WorkOrder(
-            301, "Replace Condenser A",
-            "Walmart Refrigeration Remodel");
-
-        order.assignEmployee("John Smith");
-        workOrders.add(order);
-
-        materials.add(new Material(
-            401, "Copper Tubing", 20,
-            "Walmart Refrigeration Remodel"));
-
-        equipmentList.add(new Equipment(
-            501, "Heatcraft Condenser",
-            "Walmart Refrigeration Remodel"));
+            loadSampleData();
+        }
 
         int choice;
 
@@ -63,7 +50,9 @@ public class Main {
             System.out.println("16. Add Equipment");
             System.out.println("17. Update Equipment Status");
             System.out.println("18. Search Work Order");
-            System.out.println("19. Exit");
+            System.out.println("19. Update Employee Position");
+            System.out.println("20. Save Data");
+            System.out.println("21. Exit");
             System.out.print("Enter your choice: ");
 
             choice = readNumber();
@@ -143,6 +132,15 @@ public class Main {
                     break;
 
                 case 19:
+                    updateEmployee();
+                    break;
+
+                case 20:
+                    saveData();
+                    break;
+
+                case 21:
+                    saveData();
                     System.out.println("Exiting system.");
                     break;
 
@@ -150,9 +148,51 @@ public class Main {
                     System.out.println("Invalid option.");
             }
 
-        } while (choice != 19);
+        } while (choice != 21);
 
         input.close();
+    }
+
+    // Sample data
+
+    public static void loadSampleData() {
+
+        projects.add(new Project(
+            101, "Walmart Refrigeration Remodel",
+            "Mission, TX", "In Progress"));
+
+        Employee employee = new Employee(
+            201, "John Smith", "HVAC Technician");
+
+        employee.assignProject("Walmart Refrigeration Remodel");
+        employees.add(employee);
+
+        WorkOrder order = new WorkOrder(
+            301, "Replace Condenser A",
+            "Walmart Refrigeration Remodel");
+
+        order.assignEmployee("John Smith");
+        workOrders.add(order);
+
+        materials.add(new Material(
+            401, "Copper Tubing", 20,
+            "Walmart Refrigeration Remodel"));
+
+        equipmentList.add(new Equipment(
+            501, "Heatcraft Condenser",
+            "Walmart Refrigeration Remodel"));
+    }
+
+    // Data storage
+
+    public static void saveData() {
+
+        DataStorage.saveData(
+            projects,
+            employees,
+            workOrders,
+            materials,
+            equipmentList);
     }
 
     // Input validation
@@ -160,7 +200,7 @@ public class Main {
     public static int readNumber() {
 
         while (!input.hasNextInt()) {
-            System.out.print("Please enter a valid number: ");
+            System.out.print("Enter a valid number: ");
             input.nextLine();
         }
 
@@ -170,12 +210,26 @@ public class Main {
         return number;
     }
 
+    public static String readText() {
+
+        String text = input.nextLine().trim();
+
+        while (text.isEmpty()) {
+            System.out.print("Enter a valid value: ");
+            text = input.nextLine().trim();
+        }
+
+        return text;
+    }
+
     // Project management
 
     public static Project findProject(String name) {
 
         for (Project project : projects) {
-            if (project.getProjectName().equalsIgnoreCase(name)) {
+
+            if (project.getProjectName()
+                    .equalsIgnoreCase(name)) {
                 return project;
             }
         }
@@ -186,20 +240,15 @@ public class Main {
     public static void addProject() {
 
         System.out.print("Enter project name: ");
-        String name = input.nextLine();
-
-        if (name.trim().isEmpty()) {
-            System.out.println("Project name cannot be empty.");
-            return;
-        }
+        String name = readText();
 
         if (findProject(name) != null) {
             System.out.println("Project already exists.");
             return;
         }
 
-        System.out.print("Enter project location: ");
-        String location = input.nextLine();
+        System.out.print("Enter location: ");
+        String location = readText();
 
         int id = 101 + projects.size();
 
@@ -221,9 +270,7 @@ public class Main {
     public static void searchProject() {
 
         System.out.print("Enter project name: ");
-        String name = input.nextLine();
-
-        Project project = findProject(name);
+        Project project = findProject(readText());
 
         if (project != null) {
             project.displayProject();
@@ -235,20 +282,17 @@ public class Main {
     public static void updateProject() {
 
         System.out.print("Enter project name: ");
-        String name = input.nextLine();
+        Project project = findProject(readText());
 
-        Project project = findProject(name);
-
-        if (project != null) {
-
-            System.out.print("Enter new project status: ");
-            project.updateStatus(input.nextLine());
-
-            System.out.println("Project status updated.");
-
-        } else {
+        if (project == null) {
             System.out.println("Project not found.");
+            return;
         }
+
+        System.out.print("Enter new status: ");
+        project.updateStatus(readText());
+
+        System.out.println("Project status updated.");
     }
 
     // Employee management
@@ -256,7 +300,9 @@ public class Main {
     public static Employee findEmployee(String name) {
 
         for (Employee employee : employees) {
-            if (employee.getEmployeeName().equalsIgnoreCase(name)) {
+
+            if (employee.getEmployeeName()
+                    .equalsIgnoreCase(name)) {
                 return employee;
             }
         }
@@ -267,12 +313,7 @@ public class Main {
     public static void addEmployee() {
 
         System.out.print("Enter employee name: ");
-        String name = input.nextLine();
-
-        if (name.trim().isEmpty()) {
-            System.out.println("Employee name cannot be empty.");
-            return;
-        }
+        String name = readText();
 
         if (findEmployee(name) != null) {
             System.out.println("Employee already exists.");
@@ -280,7 +321,7 @@ public class Main {
         }
 
         System.out.print("Enter job position: ");
-        String position = input.nextLine();
+        String position = readText();
 
         int id = 201 + employees.size();
 
@@ -301,7 +342,7 @@ public class Main {
     public static void assignEmployee() {
 
         System.out.print("Enter employee name: ");
-        Employee employee = findEmployee(input.nextLine());
+        Employee employee = findEmployee(readText());
 
         if (employee == null) {
             System.out.println("Employee not found.");
@@ -309,11 +350,27 @@ public class Main {
         }
 
         System.out.print("Enter project name: ");
-        Project project = findProject(input.nextLine());
+        Project project = findProject(readText());
 
         if (project == null) {
             System.out.println("Project not found.");
             return;
+        }
+
+        for (WorkOrder order : workOrders) {
+
+            if (order.getAssignedEmployee()
+                    .equalsIgnoreCase(employee.getEmployeeName())
+                    && !order.getProjectName()
+                    .equalsIgnoreCase(project.getProjectName())
+                    && !order.getStatus()
+                    .equalsIgnoreCase("Completed")) {
+
+                System.out.println(
+                    "Employee has an active work order "
+                    + "on another project.");
+                return;
+            }
         }
 
         employee.assignProject(project.getProjectName());
@@ -321,11 +378,28 @@ public class Main {
         System.out.println("Employee assigned successfully.");
     }
 
+    public static void updateEmployee() {
+
+        System.out.print("Enter employee name: ");
+        Employee employee = findEmployee(readText());
+
+        if (employee == null) {
+            System.out.println("Employee not found.");
+            return;
+        }
+
+        System.out.print("Enter new job position: ");
+        employee.updatePosition(readText());
+
+        System.out.println("Employee information updated.");
+    }
+
     // Work order management
 
     public static WorkOrder findWorkOrder(int id) {
 
         for (WorkOrder order : workOrders) {
+
             if (order.getWorkOrderId() == id) {
                 return order;
             }
@@ -337,10 +411,10 @@ public class Main {
     public static void addWorkOrder() {
 
         System.out.print("Enter work order description: ");
-        String description = input.nextLine();
+        String description = readText();
 
         System.out.print("Enter project name: ");
-        Project project = findProject(input.nextLine());
+        Project project = findProject(readText());
 
         if (project == null) {
             System.out.println("Project not found.");
@@ -387,7 +461,7 @@ public class Main {
         }
 
         System.out.print("Enter new status: ");
-        order.updateStatus(input.nextLine());
+        order.updateStatus(readText());
 
         System.out.println("Work order status updated.");
     }
@@ -403,10 +477,18 @@ public class Main {
         }
 
         System.out.print("Enter employee name: ");
-        Employee employee = findEmployee(input.nextLine());
+        Employee employee = findEmployee(readText());
 
         if (employee == null) {
             System.out.println("Employee not found.");
+            return;
+        }
+
+        if (!employee.getAssignedProject()
+                .equalsIgnoreCase(order.getProjectName())) {
+
+            System.out.println(
+                "Employee is not assigned to this project.");
             return;
         }
 
@@ -420,7 +502,7 @@ public class Main {
     public static void addMaterial() {
 
         System.out.print("Enter material name: ");
-        String name = input.nextLine();
+        String name = readText();
 
         System.out.print("Enter quantity: ");
         int quantity = readNumber();
@@ -431,7 +513,7 @@ public class Main {
         }
 
         System.out.print("Enter project name: ");
-        Project project = findProject(input.nextLine());
+        Project project = findProject(readText());
 
         if (project == null) {
             System.out.println("Project not found.");
@@ -487,10 +569,10 @@ public class Main {
     public static void addEquipment() {
 
         System.out.print("Enter equipment name: ");
-        String name = input.nextLine();
+        String name = readText();
 
         System.out.print("Enter project name: ");
-        Project project = findProject(input.nextLine());
+        Project project = findProject(readText());
 
         if (project == null) {
             System.out.println("Project not found.");
@@ -524,7 +606,7 @@ public class Main {
             if (equipment.getEquipmentId() == id) {
 
                 System.out.print("Enter new equipment status: ");
-                equipment.updateStatus(input.nextLine());
+                equipment.updateStatus(readText());
 
                 System.out.println("Equipment status updated.");
                 return;
